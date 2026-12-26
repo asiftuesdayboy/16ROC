@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>国試16タイプ × ROC検証診断 | 診療放射線技師国家試験</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans JP & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans JP"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            pacs: {
+              bg: '#0B1120',
+              panel: '#111827',
+              card: '#1E293B',
+              border: '#334155',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 医療モニター風の背景グリッドとアニメーション */
+    body {
+      background-color: #0B1120;
+      background-image:
+        linear-gradient(rgba(56, 189, 248, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.03) 1px, transparent 1px);
+      background-size: 32px 32px;
+      color: #F1F5F9;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .fade-in {
+      animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .rating-btn {
+      transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .rating-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* カスタムスクロールバー */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0B1120;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- トップステータスバー（PACS風ヘッダー） -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-[#0B1120]/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-4xl items-center justify-between px-4 py-3">
+      <div class="flex items-center gap-2.5">
+        <div class="flex h-8 w-8 items-center justify-center rounded-lg border border-sky-500/40 bg-sky-500/10 text-sky-400">
+          <!-- 簡易ROCアイコンSVG -->
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 3v18h18" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M3 21C5 10 10 5 21 3" stroke-linecap="round"/>
+            <line x1="3" y1="21" x2="21" y2="3" stroke-dasharray="2 3" opacity="0.45"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-xs font-bold tracking-wider text-sky-400">RAD-DIAGNOSTICS</span>
+            <span class="hidden rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] text-emerald-400 sm:inline-block">ROC-VERIFIED</span>
+          </div>
+          <h1 class="text-xs font-bold text-slate-200 sm:text-sm">国試16タイプ × ROC検証診断</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="headerEncyclopediaBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-sky-500/50 hover:text-sky-300">
+          16タイプ図鑑
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテナ -->
+  <main id="appContainer" class="mx-auto max-w-4xl px-4 py-6 sm:py-10">
+    <!-- JSで各画面を動的レンダリング -->
+  </main>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 translate-y-4 rounded-xl border border-emerald-500/40 bg-slate-900/95 px-4 py-2.5 text-sm font-medium text-emerald-300 opacity-0 shadow-2xl transition-all duration-300">
+    コピーしました
+  </div>
+
+  <!-- 全16タイプ図鑑モーダル -->
+  <div id="encyclopediaModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-[#111827] shadow-2xl">
+      <!-- モーダルヘッダー -->
+      <div class="flex items-center justify-between border-b border-slate-800 px-5 py-4">
+        <div>
+          <span class="font-mono text-xs font-bold text-sky-400">DATABASE // 16 ARCHETYPES</span>
+          <h2 class="text-lg font-bold text-white">国試16タイプ完全図鑑</h2>
+        </div>
+        <button id="closeModalBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800 p-2 text-slate-400 transition hover:text-white" aria-label="閉じる">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <!-- クラスタタブ -->
+      <div id="clusterTabs" class="flex flex-wrap gap-2 border-b border-slate-800 bg-slate-900/60 px-5 py-3">
+        <!-- JS生成 -->
+      </div>
+      <!-- モーダル本文 -->
+      <div id="encyclopediaContent" class="flex-1 space-y-4 overflow-y-auto p-5">
+        <!-- JS生成 -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. データ定義：設問・ブラインド検証カード・全16タイプ完全データベース
+       ========================================================================= */
+
+    // Phase 1: 学習特性診断（4軸 × 3問 = 12問）
+    // axis: 'PM' | 'DS' | 'VT' | 'AF'
+    // reverse: true の場合は右極（M, S, T, F）寄り設問 → 左極スコア = 6 - value
+    // weight: 合計9点（50%）のタイブレーク用微小重み
+    const PHASE1_QUESTIONS = [
+      // P vs M (原理圧縮 vs パターン記憶)
+      {
+        id: 'PM1', axis: 'PM', reverse: false, weight: 1.02,
+        text: '物理や計測の計算問題で公式をド忘れしたとき、単位（Gy, Bq, cm⁻¹など）や現象のイメージからその場で式を復元しようとする方だ。'
+      },
+      {
+        id: 'PM2', axis: 'PM', reverse: true, weight: 1.01,
+        text: '医療画像や機器の仕組みは、理屈を深追いするよりも、頻出パターンとキーワードの対応を素早く叩き込む方が得点に直結すると感じる。'
+      },
+      {
+        id: 'PM3', axis: 'PM', reverse: false, weight: 1.00,
+        text: '関係法規や単純な基準値よりも、なぜそうなるのかメカニズムが説明できる科目の方が圧倒的に記憶に残りやすい。'
+      },
+      // D vs S (1問精査 vs 高速周回)
+      {
+        id: 'DS1', axis: 'DS', reverse: false, weight: 1.02,
+        text: '過去問で正解した問題でも、残りの4つの誤答選択肢について「どこを直せば正文になるか」を確認しないと気が済まない。'
+      },
+      {
+        id: 'DS2', axis: 'DS', reverse: true, weight: 1.01,
+        text: '1問の解説をじっくり読み込むよりも、テンポよく過去問を何周も回して全体の出題傾向を体に染み込ませるスタイルだ。'
+      },
+      {
+        id: 'DS3', axis: 'DS', reverse: false, weight: 1.00,
+        text: '間違えた問題に出会うと、その周辺知識まで教科書や参考書に立ち返って掘り下げてしまうため、1日に解く問題数は少なめになりがちだ。'
+      },
+      // V vs T (画像・空間 vs 文字・数式)
+      {
+        id: 'VT1', axis: 'VT', reverse: false, weight: 1.02,
+        text: '別冊画像つきの過去問では、問題文を読み込む前にまず写真の撮像条件・断面・解剖構造に自然と目がいく。'
+      },
+      {
+        id: 'VT2', axis: 'VT', reverse: true, weight: 1.01,
+        text: '図表や臨床写真から直感的に掴むよりも、定義文・数式・箇条書きのロジックとして言語化されている方が頭に入りやすい。'
+      },
+      {
+        id: 'VT3', axis: 'VT', reverse: false, weight: 1.00,
+        text: 'CT・MRIの撮像法やポジショニングを覚えるとき、頭の中で3次元の位置関係や画像のコントラストを映像として思い浮かべている。'
+      },
+      // A vs F (逆算設計 vs 没入・勢い)
+      {
+        id: 'AF1', axis: 'AF', reverse: false, weight: 1.02,
+        text: '試験日から逆算し、科目ごとの配点や自分の苦手分野の優先順位を決めてスケジュール通りに勉強を進めるタイプだ。'
+      },
+      {
+        id: 'AF2', axis: 'AF', reverse: true, weight: 1.01,
+        text: '細かい計画表に縛られるよりも、その日の集中力や「今この単元が面白い・伸ばせそう」という手応えの勢いで進める方が結果が出る。'
+      },
+      {
+        id: 'AF3', axis: 'AF', reverse: false, weight: 1.00,
+        text: '模試や通し演習を解くときは、1問あたりの制限時間や「捨てる問題の基準」をあらかじめ決めて淡々と処理する。'
+      }
+    ];
+
+    // Phase 2: ブラインド検証用カード（8極 + 4クラスタ = 12枚からSignal 5枚・Noise 5枚を抽出）
+    const BLIND_CARDS_POOL = {
+      P: {
+        source: 'P軸（原理圧縮）',
+        text: '物理や機序のない法規の届出期限・数値の暗記を「直前に詰め込めばいい」と無意識に後回しにしがちだ。'
+      },
+      M: {
+        source: 'M軸（パターン記憶）',
+        text: '新しい単元をみっちり暗記した翌日、先週覚えた似た別の項目の記憶が押し出されて曖昧になることがある。'
+      },
+      D: {
+        source: 'D軸（1問精査）',
+        text: '本番や模試で難問・悪問に当たると「理屈で解けるはずだ」と1問にこだわりすぎて、後半の時間配分を圧迫する。'
+      },
+      S: {
+        source: 'S軸（高速周回）',
+        text: '過去問を何周もして問題文の雰囲気で秒殺できるのに、「誤っているものを2つ選べ」や言い換え問題でコロッと落とす。'
+      },
+      V: {
+        source: 'V軸（画像・空間）',
+        text: '画像や症例の感覚は掴めるのに、医用工学の回路や放射線物理の純粋な数式・単位換算で手が止まりやすい。'
+      },
+      T: {
+        source: 'T軸（文字・数式）',
+        text: '文章や数式の問題なら迷わないのに、別冊の断層像・血管造影・ポジショニング写真になった瞬間、一瞬どこを見ればいいか視線が泳ぐ。'
+      },
+      A: {
+        source: 'A軸（逆算設計）',
+        text: '計画やまとめ方を整えることに満足してしまい、予定外の難問や形式変更が起きたときにメンタルが乱れやすい。'
+      },
+      F: {
+        source: 'F軸（没入・勢い）',
+        text: '興味の湧いた科目や手応えのある単元に没頭するあまり、地味で退屈な苦手分野の着手がギリギリになりがちだ。'
+      },
+      PD: {
+        source: 'PDクラスタ（理論家）',
+        text: '参考書の解説を読んで「本当にそうか？」と細部の厳密さに引っかかり、演習ペースが落ちることがある。'
+      },
+      PS: {
+        source: 'PSクラスタ（実戦家）',
+        text: '「もう原理は分かった」という油断から、問題文の否定表現や細かい条件指定を読み飛ばしてケアレスミスをする。'
+      },
+      MD: {
+        source: 'MDクラスタ（職人）',
+        text: '解説を読んで「なるほど！」とスッキリ納得したのに、数日後に白紙の状態から初見で聞かれると答えが出てこない。'
+      },
+      MS: {
+        source: 'MSクラスタ（スプリンター）',
+        text: '模試によって点数の波が大きく、見慣れた定番問題が多い回は高得点だが、新傾向が多い回は一気に崩れやすい。'
+      }
+    };
+
+    // クラスタ定義
+    const CLUSTERS = {
+      PD: { name: 'PD 理論家クラスタ', sub: '原理 × 深掘り', color: 'sky', badge: 'bg-sky-500/15 text-sky-300 border-sky-500/30' },
+      PS: { name: 'PS 実戦家クラスタ', sub: '原理 × 高速周回', color: 'emerald', badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
+      MD: { name: 'MD 職人クラスタ', sub: '記憶 × 深掘り', color: 'amber', badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
+      MS: { name: 'MS スプリンタークラスタ', sub: '記憶 × 高速周回', color: 'rose', badge: 'bg-rose-500/15 text-rose-300 border-rose-500/30' }
+    };
+
+    // 全16タイプ完全データベース
+    const TYPES_DB = {
+      // ===== PD系 =====
+      PDVA: {
+        code: 'PDVA', cluster: 'PD',
+        name: '構造を見抜く臨床エンジニア',
+        catchcopy: '原理・画像・計画の三拍子。唯一の敵は“職人魂”',
+        strength: '物理法則から臨床画像まで1本の線で理解し、逆算スケジュールで着実に穴を潰せる王道の優等生。初見の応用問題でも現場で論理的に答えを導き出せる高い安定感を誇る。',
+        weakness: '思考のOSが完成しているがゆえに、「理屈で考えれば必ず解けるはず」という自負が強い。根拠の薄い奇問や、単なる規約にすぎない法規の例外に納得できず、無意識に思考リソースを奪われがち。',
+        tragedy: '2月の本番午前、受験生の誰も解けない新作の奇問に遭遇。「原理から辿れば導けるはず…」と職人魂に火がつき1問に7分を浪費。結果、後半の標準問題が駆け足になりケアレスミスを連発する。',
+        rule: '「90秒考えて糸口が見えない問題は『合否を分けないノイズ』と認定し、仮マークして即座に飛ばす損切り演習を通し模試に組み込む」',
+        bestPartner: 'MSVF', bestPartnerReason: '理屈抜きでテンポよく回す勢いと直感力が、あなたの完璧主義のブレーキを外してくれる。',
+        dangerPartner: 'PDTF', dangerPartnerReason: '2人で「この解説の厳密性はどうなんだ」と議論を始め、気づけば1時間で3問しか進まない。'
+      },
+      PDVF: {
+        code: 'PDVF', cluster: 'PD',
+        name: '沼に沈む物理の求道者',
+        catchcopy: '本質を骨の髄まで解体する探究者。ただし時間配分は迷子',
+        strength: '興味の湧いた物理現象や画像再構成の仕組みを、イメージごと完全に腹落ちするまで掘り下げる圧倒的な理解力。一度理解した領域は本番で絶対に落とさない鉄壁の得点源になる。',
+        weakness: '知的好奇心にドライブされすぎて、好きな単元の深掘りに何時間も溶かす一方、地味で退屈な暗記科目や苦手分野の着手が致命的に遅れる。',
+        tragedy: 'MRIのパルスシーケンスや放射線物理は満点ペースで突破したのに、午後の公衆衛生や関係法規の細かい基準値で「見たことあるけど数字が思い出せない」を連発して点数を削られる。',
+        rule: '「毎日最初の15分だけは『最も退屈な暗記科目』に固定し、それが終わるまで好きな物理・画像科目を開かない」',
+        bestPartner: 'MSTA', bestPartnerReason: '計画性と周回ペースを持つ相手が、あなたの深掘り沼から適切なタイミングで引き上げてくれる。',
+        dangerPartner: 'PDVF', dangerPartnerReason: '同じ求道者同士でマニアックな物理の疑問に没頭し、2人仲良く法規を落とす。'
+      },
+      PDTA: {
+        code: 'PDTA', cluster: 'PD',
+        name: '数式を操る冷徹な設計士',
+        catchcopy: '論理と計画で得点を設計する。ただし別冊写真で一瞬止まる',
+        strength: '数式・定義・配点戦略をクールに組み立て、勉強時間に比例して着実に点数を伸ばす再現性の鬼。計算問題や理論問題では他の受験生を圧倒する処理精度を誇る。',
+        weakness: 'テキストと数式だけで完結させがちなため、別冊のリアルな断層像・血管造影・ポジショニング写真など「非言語のビジュアル情報」との接続が相対的に甘い。',
+        tragedy: '文字で聞かれれば3秒で答えられる脳梗塞や腹腔動脈の問題なのに、別冊写真を開いた瞬間に「左右どっち？この矢印どこ？」と解剖のオリエンテーションを喪失し、画像問題だけで10点以上落とす。',
+        rule: '「別冊画像つきの問題は、問題文を読む前にまず30秒だけ画像を睨み、『撮像法・断面・異常所見』を自力で言語化してから本文を読む」',
+        bestPartner: 'MDVF', bestPartnerReason: '臨床写真や症例イメージに強い相手と組むことで、あなたの論理にリアルな映像が結びつく。',
+        dangerPartner: 'MDTA', dangerPartnerReason: '2人とも文字・定義ベースに偏り、別冊画像の対策が最後まで手薄になりがち。'
+      },
+      PDTF: {
+        code: 'PDTF', cluster: 'PD',
+        name: '定理に溺れる孤高の哲学者',
+        catchcopy: '原理なき暗記を拒絶するロマン派。法規の数字が最大の鬼門',
+        strength: '数式や物理法則の背後にある美しい構造を見抜く力が抜群。暗記量を最小限に圧縮して初見問題へ応用できるため、難関の物理・計測・画像工学で無類の強さを発揮する。',
+        weakness: '物理法則も論理的帰結もない「人間が便宜上決めたルール（関係法規の期限や線量限度）」にも無意識に理由を探してしまい、純粋な暗記領域を直前まで放置する。',
+        tragedy: '難関の計算問題や治療計画を鮮やかに捌いた直後、関係法規の「医療法かRI法か電離則か」「事前届出か30日以内か」の2択をすべて逆に踏んで天を仰ぐ。',
+        rule: '「法規と基準値の『直前の一気詰め』を禁止し、毎日5分だけ機械的に回す専用の暗記枠へ今すぐ隔離する」',
+        bestPartner: 'MSVA', bestPartnerReason: '割り切ってパターンを計画的に回せる相手が、あなたの非圧縮領域の穴を埋めてくれる。',
+        dangerPartner: 'PDVA', dangerPartnerReason: '理屈の通らない国試の悪問への不満大会が始まり、勉強時間が溶ける。'
+      },
+
+      // ===== PS系 =====
+      PSVA: {
+        code: 'PSVA', cluster: 'PS',
+        name: '全領域を制するコマンドー',
+        catchcopy: '原理・周回・画像・設計の完成形。油断による読み飛ばしに注意',
+        strength: '原理で情報を圧縮しつつ、高速周回と計画管理もこなす極めて実戦的なオールラウンダー。画像問題から理論問題まで死角が少なく、模試でも常に上位で安定する。',
+        weakness: '処理速度と理解力が高いゆえの「もう分かる」という過信。問題文を最後まで丁寧に読む前に結論を先回りしてしまい、ひっかけ表現を踏みやすい。',
+        tragedy: '余裕のペースで全問解き終えたはずが、自己採点で「『誤っているものを2つ選べ』を1つしか選んでいなかった」「『最も低いもの』を高いものと読み違えた」という痛恨のケアレスミスが4連発する。',
+        rule: '「問題文の末尾（正しい／誤っている／2つ選べ）に必ず物理的にペンで丸をつけてから選択肢を読み始める」',
+        bestPartner: 'MDTA', bestPartnerReason: '1字1句を丁寧に確認する精密さが、あなたの高速処理の取りこぼしを防いでくれる。',
+        dangerPartner: 'PSTF', dangerPartnerReason: '2人ともスピード重視で「だいたい分かった」と流してしまい、細かい条件指定を見落とす。'
+      },
+      PSVF: {
+        code: 'PSVF', cluster: 'PS',
+        name: '直感で駆け抜ける現場のエース',
+        catchcopy: '現象と画像を掴む瞬発力は最強。単位と係数の詰めが甘い',
+        strength: '物理現象の定性イメージと臨床画像のパターンを瞬時に結びつける抜群のセンス。勉強の立ち上がりが非常に速く、短期間で一気に合格圏へ駆け上がる爆発力を持つ。',
+        weakness: '大枠のイメージで正解を当ててしまうため、計算問題の単位換算（mGyとGy、BqとCiなど）や係数の2乗・3乗といった泥臭い精密計算をノリで処理しがち。',
+        tragedy: '計算問題の立式方針は完璧だったのに、途中の単位換算で10の3乗を1つ落とし、選択肢に巧妙に用意された「桁違いトラップ」を気持ちよくマークして15点ほど失う。',
+        rule: '「計算問題では数値を代入する前に、必ずすべての単位をSI基本単位（または問題指定単位）へ書き出してから計算する」',
+        bestPartner: 'PDTA', bestPartnerReason: '数式と単位を冷徹に検証する相手と組むことで、あなたの直感に揺るぎない精度が宿る。',
+        dangerPartner: 'MSVF', dangerPartnerReason: '2人とも勢いと直感で突き進み、計算問題の検算が完全に消滅する。'
+      },
+      PSTA: {
+        code: 'PSTA', cluster: 'PS',
+        name: '最短経路を引くハッカー',
+        catchcopy: '高効率で得点をハックする戦略家。見た目問題だけ妙に凹む',
+        strength: '原理による情報圧縮と逆算スケジュールを組み合わせ、最小の労力で最大の得点を叩き出す効率の鬼。理論・法規・計算のバランス調整が極めて上手い。',
+        weakness: '効率を優先して文字ベースで高速周回するため、ポジショニング写真や核医学シンチグラムなど「理屈で圧縮しにくい視覚的経験値」の蓄積が後回しになりやすい。',
+        tragedy: '午前・午後のテキスト問題は9割近い正答率を叩き出したのに、別冊のX線撮影体位・MRIアーチファクト・超音波画像だけで謎の連続失点を喫し、予想より点数が伸び悩む。',
+        rule: '「スキマ時間の過去問周回に、1日10枚だけ『別冊画像のみを見て疾患・撮像法を当てるフラッシュ演習』を強制挿入する」',
+        bestPartner: 'MSVA', bestPartnerReason: '画像パターンの蓄積に長けた相手から、視覚的な見分け方のコツを吸収できる。',
+        dangerPartner: 'PDTA', dangerPartnerReason: '効率的な理論談義ばかり盛り上がり、臨床画像の見比べを2人とも避けてしまう。'
+      },
+      PSTF: {
+        code: 'PSTF', cluster: 'PS',
+        name: '閃きに頼るスピードスター',
+        catchcopy: 'ゾーンに入れば無双。ただし誤答選択肢の検証が雑になりがち',
+        strength: '新しい概念の飲み込みが驚異的に速く、集中したときの演習スピードと得点伸長率はトップクラス。要点を掴む嗅覚に優れている。',
+        weakness: '正解がパッと見えた瞬間に「はい次！」と飛ばしてしまうため、残りの4つの誤答選択肢に潜む知識の穴が放置され、微妙な言い換え問題で足元をすくわれる。',
+        tragedy: '過去問と同じ論点なのに、かつての誤答選択肢が1単語だけ書き換えられて正文に昇格した新傾向問題で、「あれ、これどっちだっけ…」と2択を外し続ける。',
+        rule: '「正解した問題でも、1日10問だけは『残り4つの誤答をすべて正文に直す』添削タイムを義務づける」',
+        bestPartner: 'MDVA', bestPartnerReason: '丁寧に1問ずつ整理する相手と学ぶことで、あなたの知識の輪郭がくっきり締まる。',
+        dangerPartner: 'MSTF', dangerPartnerReason: '2人ともノリと勢いで進めるため、計画も復習も霧散しやすい。'
+      },
+
+      // ===== MD系 =====
+      MDVA: {
+        code: 'MDVA', cluster: 'MD',
+        name: '完璧ノートを編む製図師',
+        catchcopy: '図解も計画も美しい堅実派。ただし“まとめる作業”が目的化',
+        strength: '解剖図やモダリティの比較表を丁寧に整理し、計画通りにコツコツ積み上げる誠実な努力家。知識の網羅性が高く、地道な作業を投げ出さない強い継続力を持つ。',
+        weakness: '美しいまとめノートや色分けされた暗記カードを作る作業そのものに達成感を感じてしまい、脳に汗をかいて「白紙から思い出す（想起）」時間が不足しがち。',
+        tragedy: '完璧な自作ノートを何冊も携えて試験会場入りするも、本番の少し角度を変えた問題で「ノートに書いた記憶はあるのに、どのページだったか思い出せない」と手が止まる。',
+        rule: '「ノートに書き写す時間を半分に削り、テキストを閉じて『今覚えた内容を白紙に1分で書き出す』アウトプットへ置き換える」',
+        bestPartner: 'PSVA', bestPartnerReason: '実戦的な周回とアウトプット重視の姿勢が、あなたの知識を得点力へ変換してくれる。',
+        dangerPartner: 'MDTF', dangerPartnerReason: '2人ともインプットと解説熟読に時間を使いすぎて、演習量が足りなくなる。'
+      },
+      MDVF: {
+        code: 'MDVF', cluster: 'MD',
+        name: '臨床イメージの収集家',
+        catchcopy: '症例と画像に強い現場肌。抽象的な数式・回路でピタッと止まる',
+        strength: '臨床写真、疾患の特徴、検査の流れなど具体的なストーリーと結びついた知識の記憶力が抜群。別冊画像問題や臨床系の科目では頼もしい得点源を築ける。',
+        weakness: '目に見えない抽象的な概念（放射線物理の相互作用式、医用工学の電気回路、画像工学のフーリエ変換など）に入った途端、イメージが湧かず思考停止しやすい。',
+        tragedy: '画像検査学や臨床医学で順調に稼いだ貯金を、午前中の放射線物理・医用工学の計算問題とグラフ読み取り問題で一気に吐き出してしまい、ボーダー付近でヒヤヒヤする。',
+        rule: '「物理・工学の公式を覚えるときは、必ず『グラフの縦軸・横軸がどう動くか』を自分の手で簡単なイラストに描いてから暗記する」',
+        bestPartner: 'PDTF', bestPartnerReason: '抽象的な物理や数式を噛み砕いて説明してくれる最強の家庭教師になってくれる。',
+        dangerPartner: 'MSVF', dangerPartnerReason: '2人とも物理・計算を「捨て問にしよう」と共謀し、足切りギリギリになる。'
+      },
+      MDTA: {
+        code: 'MDTA', cluster: 'MD',
+        name: '定義を刻む精密書記官',
+        catchcopy: '法規・数値の暗記は鉄壁。ただし脳内フォルダが科目ごとに縦割り',
+        strength: '定義文、法規の期限、基準値などを1字1句まで計画的に潰す圧倒的な精密さ。他の受験生が落としがちな暗記科目で確実に満点近くを叩き出せる。',
+        weakness: '1科目ずつ真面目に積み上げるあまり、「物理」「画像工学」「CT」「MRI」が脳内で完全に別フォルダに隔離され、科目をまたぐ横断問題に弱い。',
+        tragedy: 'MTF・WS（画像工学）とCTの再構成関数、あるいは核医学のコリメータ設計が絡んだ横断応用問題が出た瞬間、「両方勉強したはずなのに繋がらない！」と2択で沈む。',
+        rule: '「解説を読んで納得したら、『これ、別の科目で言うと何と同じ仕組み？』と1行だけ横串のリンクを余白にメモする」',
+        bestPartner: 'PDVF', bestPartnerReason: '科目を横断する物理のつながりを教えてくれるため、あなたの精密な知識が一気にネットワーク化する。',
+        dangerPartner: 'MSTA', dangerPartnerReason: '2人とも過去問の縦割り暗記に寄りすぎ、新傾向の融合問題への耐性がつきにくい。'
+      },
+      MDTF: {
+        code: 'MDTF', cluster: 'MD',
+        name: '解説を味わう読書家',
+        catchcopy: '「なるほど！」の快感に潜む罠。流暢性の錯覚に要注意',
+        strength: '1問ごとに解説を丁寧に読み込み、納得感を持って学習を進める真面目さと読解力の持ち主。テキストの細かな記述まで見逃さない粘り強さがある。',
+        weakness: '解説を読んで「完全に理解した！」と気持ちよく頷く“流暢性の錯覚”に陥りやすい。理解した感覚と、本番で自力再生できる実力のギャップに気づきにくい。',
+        tragedy: '直前まで解説書を読み込んで手応え十分で臨んだ本番。いざ選択肢を隠して考えようとすると、「解説を見れば分かるのに、自力で最初の1歩が出てこない」現象に見舞われる。',
+        rule: '「解説を読んでスッキリした直後に本を閉じ、その理屈を『隣の友達に説明するつもりで』15秒だけ声に出して再現する」',
+        bestPartner: 'PSTF', bestPartnerReason: 'テンポよく問題を解いてアウトプットする刺激が、あなたの読書モードを実戦モードへ切り替えてくれる。',
+        dangerPartner: 'MDVA', dangerPartnerReason: '2人ともインプット作業が心地よく、過去問を自力で解く負荷から無意識に逃げてしまう。'
+      },
+
+      // ===== MS系 =====
+      MSVA: {
+        code: 'MSVA', cluster: 'MS',
+        name: 'パターンを狩る画像スナイパー',
+        catchcopy: '過去問の絵面は完全網羅。ただし角度が変わった初見画像で迷子',
+        strength: '画像付き過去問を計画的に何周も回し、定番の疾患像やポジショニングを瞬時に撃ち抜く処理速度が武器。直前期の仕上げスピードにも優れる。',
+        weakness: '過去問に掲載された「その写真そのもの」をビジュアルで丸暗記しているため、スライス断面が少しズレたり、左右やウィンドニングが変わった初見画像に弱い。',
+        tragedy: '過去問で10回は見たはずの疾患なのに、本番で別の患者のCT・MRI断面が出題された瞬間、「見覚えのある形じゃない！」とパニックになり解剖構造を見失う。',
+        rule: '「画像問題で正解しても、『正常な周辺臓器（血管・骨・筋）を2つ以上指差して名前を言う』チェックを毎回挟む」',
+        bestPartner: 'PDTA', bestPartnerReason: '論理と構造から解剖・原理を整理する相手と組めば、初見画像への対応力が劇的に上がる。',
+        dangerPartner: 'MSTA', dangerPartnerReason: '2人とも過去問の「見覚え」で正答率9割を出して安心し、初見耐性が育たない。'
+      },
+      MSVF: {
+        code: 'MSVF', cluster: 'MS',
+        name: 'ノリで撃ち抜く直感ギャンブラー',
+        catchcopy: '圧倒的な反射神経と突破力。ただし模試の点数が乱高下する運ゲー体質',
+        strength: '見たことのある画像や語感を武器に凄まじいスピードで問題を捌く行動派。迷わず突き進むメンタルの強さがあり、試験本番でも時間切れとは無縁。',
+        weakness: '知識同士の論理的な結びつきが薄いため、問題との相性によって模試の点数が20点以上乱高下する。「なぜそれが正解なのか」を言語化できないまま進みがち。',
+        tragedy: '直前模試で過去最高点を叩き出して自信満々で挑んだ本番が、運悪く新傾向多めの回に直撃。見覚えのあるキーワードが通用せず、2択を次々と外して顔面蒼白になる。',
+        rule: '「1日5問だけでいいので、間違えた問題について『なぜその誤答を選んでしまったか』を1行だけ言語化して記録する」',
+        bestPartner: 'PDVA', bestPartnerReason: '堅実な論理と計画性を持つ相手が、あなたの爆発力を安定した合格点へ導いてくれる。',
+        dangerPartner: 'MSTF', dangerPartnerReason: '2人で「本番なんとかなるっしょ！」と根拠のない楽観論で盛り上がり、基礎の穴が放置される。'
+      },
+      MSTA: {
+        code: 'MSTA', cluster: 'MS',
+        name: '過去問を制するタイムアタック勢',
+        catchcopy: 'アプリ正答率9割の常連。それ、理解じゃなくて“顔見知り”かも',
+        strength: '圧倒的な計画力と周回数で過去問集を何周も完走できるストイックな実行力。定番問題への反応速度は全タイプ中最速クラスで、時間配分の余裕を作りやすい。',
+        weakness: '典型的な「過去問の顔見知り」状態に陥りやすい。問題文のリズムや選択肢の配置に対する条件反射で正解しているため、少し聞き方を変えられると脆い。',
+        tragedy: '「あ、これ数年前の過去問だ！」と秒殺した問題が、実は過去問の改変版で結論が逆転していた。見直しもせず突き進み、得意なはずの定番領域で10点以上取りこぼす。',
+        rule: '「過去問アプリで3秒以内に答えが浮かんだ問題こそ、選択肢を隠して『問題文のキーワードから定義を自力で言えるか』テストする」',
+        bestPartner: 'PDVF', bestPartnerReason: '1問を深く掘り下げる相手と議論することで、表面的な暗記が一気に本質理解へ昇華する。',
+        dangerPartner: 'MSVA', dangerPartnerReason: '2人で周回数とアプリ正答率を競い合い、新傾向問題への免疫がつかないまま本番を迎える。'
+      },
+      MSTF: {
+        code: 'MSTF', cluster: 'MS',
+        name: '直前覚醒を信じる一夜漬けの勇者',
+        catchcopy: '土壇場の爆発力は規格外。ただし本番1週間前に記憶が大渋滞',
+        strength: '追い込まれたときの集中力と短期記憶の吸収スピードは驚異的。本番直前の1ヶ月で周囲が驚くほどの追い上げを見せる底力を持っている。',
+        weakness: '無圧縮のまま大量の知識を短期間で脳に詰め込むため、似た項目同士が押し合う「干渉効果」が直前期に爆発。新しい知識を入れるほど昨日の知識が押し出される。',
+        tragedy: '試験前夜に法規・核医学・治療の数字を気合で総復習した結果、本番の机の上で「半減期と実効半減期」「医療法と電離則」が脳内で大渋滞を起こし、全部混ざって撃沈する。',
+        rule: '「直前に詰め込むのではなく、今すぐ『絶対に落とせない頻出30テーマ』だけに絞って、毎日10分ずつ分散反復する仕組みを作る」',
+        bestPartner: 'MDTA', bestPartnerReason: '計画的に知識を整理する相手と並走することで、記憶の渋滞を防ぎながら爆発力を活かせる。',
+        dangerPartner: 'MSVF', dangerPartnerReason: '「まだ時間あるし」と2人で先延ばしを続け、2月に入ってから地獄を見る。'
+      }
+    };
+
+    /* =========================================================================
+       2. アプリケーション状態管理
+       ========================================================================= */
+    const state = {
+      screen: 'start', // 'start' | 'phase1' | 'phase2_intro' | 'phase2' | 'result'
+      p1Index: 0,
+      p1Answers: {}, // { PM1: 4, ... }
+      axisScores: null, // { PM: { pct, left, right, letter }, ... }
+      typeCode: null,
+      oppositeCode: null,
+      p2Cards: [], // [{ id, text, source, isSignal }]
+      p2Index: 0,
+      p2Ratings: {}, // { index: 1..5 }
+      rocResult: null,
+      activeClusterTab: 'PD'
+    };
+
+    /* =========================================================================
+       3. ユーティリティ＆統計計算（ROC・AUC・カットオフ）
+       ========================================================================= */
+
+    // Fisher-Yates シャッフル
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // Phase 1 スコアリング＆16タイプ決定
+    function computePhase1Result() {
+      const axesDef = [
+        { key: 'PM', left: 'P', right: 'M', leftLabel: '原理圧縮 (P)', rightLabel: 'パターン記憶 (M)' },
+        { key: 'DS', left: 'D', right: 'S', leftLabel: '1問精査 (D)', rightLabel: '高速周回 (S)' },
+        { key: 'VT', left: 'V', right: 'T', leftLabel: '画像・空間 (V)', rightLabel: '文字・数式 (T)' },
+        { key: 'AF', left: 'A', right: 'F', leftLabel: '逆算設計 (A)', rightLabel: '没入・勢い (F)' }
+      ];
+
+      const axisScores = {};
+      let typeCode = '';
+      let oppositeCode = '';
+
+      axesDef.forEach(ax => {
+        const qs = PHASE1_QUESTIONS.filter(q => q.axis === ax.key);
+        let rawSum = 0;
+        let weightedSum = 0;
+        let weightCenter = 0;
+
+        qs.forEach(q => {
+          const val = state.p1Answers[q.id] || 3;
+          const leftVal = q.reverse ? (6 - val) : val;
+          rawSum += leftVal;
+          weightedSum += leftVal * q.weight;
+          weightCenter += 3 * q.weight;
+        });
+
+        // 合計3〜15点 → 左極% (0〜100)
+        const leftPct = Math.round(((rawSum - 3) / 12) * 100);
+        // 9点ちょうど（50%）の場合は微小重みで一意に振り分け
+        const isLeft = rawSum > 9 || (rawSum === 9 && weightedSum >= weightCenter);
+        const letter = isLeft ? ax.left : ax.right;
+        const oppLetter = isLeft ? ax.right : ax.left;
+
+        axisScores[ax.key] = {
+          ...ax,
+          rawSum,
+          leftPct,
+          rightPct: 100 - leftPct,
+          letter,
+          oppLetter
+        };
+        typeCode += letter;
+        oppositeCode += oppLetter;
+      });
+
+      state.axisScores = axisScores;
+      state.typeCode = typeCode;
+      state.oppositeCode = oppositeCode;
+
+      // Phase 2 ブラインドカード10枚（Signal 5枚 + Noise 5枚）を生成
+      const signalKeys = [
+        typeCode[0], typeCode[1], typeCode[2], typeCode[3], typeCode.slice(0, 2)
+      ];
+      const noiseKeys = [
+        oppositeCode[0], oppositeCode[1], oppositeCode[2], oppositeCode[3], oppositeCode.slice(0, 2)
+      ];
+
+      const cards = [
+        ...signalKeys.map(k => ({ key: k, ...BLIND_CARDS_POOL[k], isSignal: true })),
+        ...noiseKeys.map(k => ({ key: k, ...BLIND_CARDS_POOL[k], isSignal: false }))
+      ];
+
+      state.p2Cards = shuffleArray(cards);
+      state.p2Index = 0;
+      state.p2Ratings = {};
+    }
+
+    // Phase 2 ROC解析計算（台形近似AUC・カットオフ表・分布・判定基準）
+    function computeROC() {
+      const signals = [];
+      const noises = [];
+
+      state.p2Cards.forEach((card, idx) => {
+        const r = state.p2Ratings[idx] || 3;
+        if (card.isSignal) signals.push(r);
+        else noises.push(r);
+      });
+
+      const nPos = signals.length; // 5
+      const nNeg = noises.length;  // 5
+
+      // 閾値 c = 6, 5, 4, 3, 2, 1（rating >= c を陽性判定）
+      const thresholds = [6, 5, 4, 3, 2, 1];
+      const points = thresholds.map(c => {
+        const tp = signals.filter(r => r >= c).length;
+        const fp = noises.filter(r => r >= c).length;
+        return {
+          threshold: c,
+          label: c === 6 ? '原点 (0,0)' : `評定 ≥ ${c}`,
+          tp,
+          fp,
+          tpf: tp / nPos,
+          fpf: fp / nNeg
+        };
+      });
+
+      // 台形近似によるAUC計算
+      let auc = 0;
+      for (let i = 1; i < points.length; i++) {
+        const prev = points[i - 1];
+        const curr = points[i];
+        auc += ((curr.tpf + prev.tpf) * (curr.fpf - prev.fpf)) / 2;
+      }
+
+      // AUCグレード判定
+      let grade, gradeColor, gradeComment;
+      if (auc >= 0.85) {
+        grade = '臨床導入レベル（完全一致）';
+        gradeColor = 'text-emerald-400 border-emerald-500/40 bg-emerald-500/10';
+        gradeComment = 'SignalとNoiseを鮮やかに分離。この診断はあなたの急所を恐ろしい精度で撃ち抜いています。下の処方箋を今すぐ実行してください。';
+      } else if (auc >= 0.65) {
+        grade = '要経過観察（概ね的中）';
+        gradeColor = 'text-sky-400 border-sky-500/40 bg-sky-500/10';
+        gradeComment = '大筋の傾向は捉えていますが、いくつかの軸が境界線付近にあります。近接タイプの弱点も念のため警戒しておくと盤石です。';
+      } else if (auc >= 0.45) {
+        grade = 'チャンスレベル（検出不能）';
+        gradeColor = 'text-amber-400 border-amber-500/40 bg-amber-500/10';
+        gradeComment = 'どの記述にも頷いてバーナム効果の罠を踏んだか、既存の16型に収まらない完全な変則プレイヤーです。';
+      } else {
+        grade = '逆相関（自己認知の歪み）';
+        gradeColor = 'text-rose-400 border-rose-500/40 bg-rose-500/10';
+        gradeComment = '判定タイプより「対極タイプの弱点」に強く反応しています。Phase 1で“ありたい理想の自分”として回答した疑いが濃厚です。';
+      }
+
+      // 分布集計（1〜5）
+      const sigDist = [1, 2, 3, 4, 5].map(v => signals.filter(r => r === v).length);
+      const noiDist = [1, 2, 3, 4, 5].map(v => noises.filter(r => r === v).length);
+      const sigMean = signals.reduce((a, b) => a + b, 0) / nPos;
+      const noiMean = noises.reduce((a, b) => a + b, 0) / nNeg;
+
+      // カットオフ（判定基準）診断
+      const allRatings = [...signals, ...noises];
+      const overallMean = allRatings.reduce((a, b) => a + b, 0) / allRatings.length;
+      let cutoffType, cutoffColor, cutoffDesc;
+      if (overallMean >= 3.6) {
+        cutoffType = '甘めカットオフ（高感度・偽陽性リスク型）';
+        cutoffColor = 'text-amber-300';
+        cutoffDesc = '「当てはまる」側に踏み込みやすい傾向。本番でも“それっぽい誤答選択肢”に飛びつきやすいため、除外根拠の確認を意識すると失点が激減します。';
+      } else if (overallMean <= 2.4) {
+        cutoffType = '厳格カットオフ（高特異度・偽陰性リスク型）';
+        cutoffColor = 'text-sky-300';
+        cutoffDesc = '慎重すぎる懐疑派。本番で確証が持てず、最初に選んだ正解をわざわざ誤答へ書き換えてしまう罠に注意が必要です。';
+      } else {
+        cutoffType = 'バランス型カットオフ（適正基準）';
+        cutoffColor = 'text-emerald-300';
+        cutoffDesc = '冷静にSignalとNoiseを切り分ける現実的な判定基準を持っています。本番の2択判断でも過度なバイアスがかかりにくい理想的なバランスです。';
+      }
+
+      state.rocResult = {
+        points,
+        auc,
+        grade,
+        gradeColor,
+        gradeComment,
+        sigDist,
+        noiDist,
+        sigMean,
+        noiMean,
+        overallMean,
+        cutoffType,
+        cutoffColor,
+        cutoffDesc
+      };
+    }
+
+    /* =========================================================================
+       4. SVGチャート生成（ROC曲線 & Signal/Noise確信度分布）
+       ========================================================================= */
+
+    function buildRocSvg(roc) {
+      const size = 320;
+      const pad = 42;
+      const plot = size - pad * 2;
+
+      const toX = fpf => pad + fpf * plot;
+      const toY = tpf => pad + (1 - tpf) * plot;
+
+      // 折れ線パス & AUC塗りつぶしパス
+      const linePts = roc.points.map(p => `${toX(p.fpf).toFixed(1)},${toY(p.tpf).toFixed(1)}`).join(' ');
+      const areaPts = `${toX(0)},${toY(0)} ${linePts} ${toX(1)},${toY(0)}`;
+
+      // グリッド線
+      let gridHtml = '';
+      [0, 0.2, 0.4, 0.6, 0.8, 1.0].forEach(v => {
+        const x = toX(v);
+        const y = toY(v);
+        gridHtml += `
+          <line x1="${x}" y1="${pad}" x2="${x}" y2="${size - pad}" stroke="#334155" stroke-width="1" stroke-dasharray="${v === 0 || v === 1 ? '' : '2 3'}" opacity="0.55" />
+          <line x1="${pad}" y1="${y}" x2="${size - pad}" y2="${y}" stroke="#334155" stroke-width="1" stroke-dasharray="${v === 0 || v === 1 ? '' : '2 3'}" opacity="0.55" />
+          <text x="${x}" y="${size - pad + 16}" fill="#94A3B8" font-size="10" font-family="JetBrains Mono, monospace" text-anchor="middle">${v.toFixed(1)}</text>
+          <text x="${pad - 8}" y="${y + 3}" fill="#94A3B8" font-size="10" font-family="JetBrains Mono, monospace" text-anchor="end">${v.toFixed(1)}</text>
+        `;
+      });
+
+      // インタラクティブドット（c = 5, 4, 3, 2）
+      const interactivePts = roc.points.filter(p => p.threshold >= 2 && p.threshold <= 5);
+      const dotsHtml = interactivePts.map((p, idx) => `
+        <g class="roc-dot cursor-pointer" data-idx="${idx}" data-label="${p.label}" data-tpf="${p.tpf.toFixed(2)}" data-fpf="${p.fpf.toFixed(2)}" data-tp="${p.tp}" data-fp="${p.fp}">
+          <circle cx="${toX(p.fpf)}" cy="${toY(p.tpf)}" r="12" fill="transparent" />
+          <circle cx="${toX(p.fpf)}" cy="${toY(p.tpf)}" r="5" fill="#0B1120" stroke="#38BDF8" stroke-width="2.5" class="transition-all duration-150" />
+        </g>
+      `).join('');
+
+      return `
+        <div class="relative mx-auto w-full max-w-[340px]">
+          <svg viewBox="0 0 ${size} ${size}" class="h-auto w-full select-none overflow-visible">
+            <defs>
+              <linearGradient id="aucGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.35" />
+                <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.03" />
+              </linearGradient>
+            </defs>
+            <!-- プロット背景 -->
+            <rect x="${pad}" y="${pad}" width="${plot}" height="${plot}" fill="#0F172A" rx="4" />
+            ${gridHtml}
+            <!-- チャンスレベル対角線 -->
+            <line x1="${toX(0)}" y1="${toY(0)}" x2="${toX(1)}" y2="${toY(1)}" stroke="#64748B" stroke-width="1.5" stroke-dasharray="5 5" />
+            <!-- AUCエリア -->
+            <polygon points="${areaPts}" fill="url(#aucGrad)" />
+            <!-- 経験的ROC曲線 -->
+            <polyline points="${linePts}" fill="none" stroke="#38BDF8" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+            <!-- 軸ラベル -->
+            <text x="${size / 2}" y="${size - 6}" fill="#CBD5E1" font-size="11" font-weight="600" text-anchor="middle">FPF（偽陽性率 / 1 - 特異度）</text>
+            <text x="12" y="${size / 2}" fill="#CBD5E1" font-size="11" font-weight="600" text-anchor="middle" transform="rotate(-90 12 ${size / 2})">TPF（真陽性率 / 感度）</text>
+            <!-- AUCバッジ -->
+            <rect x="${size - pad - 102}" y="${size - pad - 34}" width="96" height="26" rx="6" fill="#0B1120" stroke="#38BDF8" stroke-opacity="0.45" />
+            <text x="${size - pad - 54}" y="${size - pad - 17}" fill="#38BDF8" font-size="12" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="middle">AUC = ${roc.auc.toFixed(3)}</text>
+            ${dotsHtml}
+          </svg>
+          <!-- ツールチップ表示エリア -->
+          <div id="rocTooltip" class="mt-2 rounded-lg border border-slate-700/80 bg-slate-900/90 px-3 py-2 text-center font-mono text-xs text-slate-300">
+            グラフ上の点（●）にホバーまたはタップするとカットオフ詳細を表示
+          </div>
+        </div>
+      `;
+    }
+
+    function buildDistSvg(roc) {
+      const w = 340;
+      const h = 210;
+      const padL = 34;
+      const padR = 16;
+      const padT = 24;
+      const padB = 38;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const maxCount = Math.max(3, ...roc.sigDist, ...roc.noiDist);
+
+      const groupW = plotW / 5;
+      const barW = Math.min(20, groupW * 0.34);
+
+      let barsHtml = '';
+      for (let i = 0; i < 5; i++) {
+        const cx = padL + groupW * (i + 0.5);
+        const sH = (roc.sigDist[i] / maxCount) * plotH;
+        const nH = (roc.noiDist[i] / maxCount) * plotH;
+
+        barsHtml += `
+          <!-- Noise棒（ローズ） -->
+          <rect x="${cx - barW - 2}" y="${padT + plotH - nH}" width="${barW}" height="${nH}" rx="3" fill="#FB7185" fill-opacity="0.8" />
+          ${roc.noiDist[i] > 0 ? `<text x="${cx - barW / 2 - 2}" y="${padT + plotH - nH - 4}" fill="#FDA4AF" font-size="10" font-family="JetBrains Mono, monospace" text-anchor="middle">${roc.noiDist[i]}</text>` : ''}
+          <!-- Signal棒（シアン） -->
+          <rect x="${cx + 2}" y="${padT + plotH - sH}" width="${barW}" height="${sH}" rx="3" fill="#38BDF8" fill-opacity="0.85" />
+          ${roc.sigDist[i] > 0 ? `<text x="${cx + barW / 2 + 2}" y="${padT + plotH - sH - 4}" fill="#7DD3FC" font-size="10" font-family="JetBrains Mono, monospace" text-anchor="middle">${roc.sigDist[i]}</text>` : ''}
+          <!-- X軸目盛 -->
+          <text x="${cx}" y="${h - padB + 16}" fill="#CBD5E1" font-size="11" font-family="JetBrains Mono, monospace" text-anchor="middle">${i + 1}</text>
+        `;
+      }
+
+      // 簡易ガウス曲線オーバーレイ（双正規モデルイメージ）
+      const gaussPath = (mean, color) => {
+        const sigma = 0.95;
+        let d = '';
+        for (let step = 0; step <= 40; step++) {
+          const val = 0.5 + (step / 40) * 5.0; // 0.5 .. 5.5
+          const x = padL + ((val - 0.5) / 5.0) * plotW;
+          const density = Math.exp(-0.5 * Math.pow((val - mean) / sigma, 2));
+          const y = padT + plotH - density * (plotH * 0.85);
+          d += (step === 0 ? 'M' : 'L') + `${x.toFixed(1)},${y.toFixed(1)} `;
+        }
+        return `<path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-dasharray="4 3" opacity="0.85" />`;
+      };
+
+      return `
+        <div class="w-full">
+          <div class="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-3">
+              <span class="flex items-center gap-1.5 text-sky-300"><span class="inline-block h-2.5 w-2.5 rounded-sm bg-sky-400"></span>Signal 平均 ${roc.sigMean.toFixed(2)}</span>
+              <span class="flex items-center gap-1.5 text-rose-300"><span class="inline-block h-2.5 w-2.5 rounded-sm bg-rose-400"></span>Noise 平均 ${roc.noiMean.toFixed(2)}</span>
+            </div>
+            <span class="font-mono text-[11px] text-slate-400">分離度 Δ = ${(roc.sigMean - roc.noiMean).toFixed(2)}</span>
+          </div>
+          <svg viewBox="0 0 ${w} ${h}" class="h-auto w-full rounded-lg bg-[#0F172A]">
+            <line x1="${padL}" y1="${padT + plotH}" x2="${w - padR}" y2="${padT + plotH}" stroke="#334155" stroke-width="1" />
+            <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#334155" stroke-width="1" />
+            ${gaussPath(roc.noiMean, '#FB7185')}
+            ${gaussPath(roc.sigMean, '#38BDF8')}
+            ${barsHtml}
+            <text x="${w / 2}" y="${h - 6}" fill="#94A3B8" font-size="10" text-anchor="middle">確信度評定スコア（1: 絶対に違う 〜 5: 完全に図星）</text>
+          </svg>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       5. 画面レンダリング関数
+       ========================================================================= */
+
+    function render() {
+      const container = document.getElementById('appContainer');
+      if (state.screen === 'start') {
+        renderStart(container);
+      } else if (state.screen === 'phase1') {
+        renderPhase1(container);
+      } else if (state.screen === 'phase2_intro') {
+        renderPhase2Intro(container);
+      } else if (state.screen === 'phase2') {
+        renderPhase2(container);
+      } else if (state.screen === 'result') {
+        renderResult(container);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // --- 画面1: スタート＆ブリーフィング ---
+    function renderStart(container) {
+      container.innerHTML = `
+        <section class="fade-in space-y-6">
+          <div class="relative overflow-hidden rounded-2xl border border-slate-800 bg-gradient-to-br from-[#111827] via-[#131F33] to-[#0F172A] p-6 shadow-2xl sm:p-10">
+            <div class="mb-4 inline-flex items-center gap-2 rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 font-mono text-xs font-semibold text-sky-300">
+              <span class="h-2 w-2 animate-pulse rounded-full bg-sky-400"></span>
+              RADIOLOGICAL TECHNOLOGIST EXAM // DIAGNOSTIC PROTOCOL
+            </div>
+            <h2 class="text-2xl font-black tracking-tight text-white sm:text-4xl">
+              国試16タイプ <span class="text-sky-400">×</span> ROC検証診断
+            </h2>
+            <p class="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
+              思考OSのクセと“2月の地雷”を特定し、ブラインド読影実験で的中精度（AUC）を実測する——診療放射線技師国家試験に特化した本格診断プロトコル。
+            </p>
+
+            <!-- 3ステップカード -->
+            <div class="mt-8 grid gap-4 sm:grid-cols-3">
+              <div class="rounded-xl border border-slate-700/70 bg-slate-900/70 p-4">
+                <div class="font-mono text-xs font-bold text-sky-400">PHASE 01</div>
+                <div class="mt-1 text-sm font-bold text-white">学習特性診断（12問）</div>
+                <p class="mt-1.5 text-xs leading-relaxed text-slate-400">
+                  P/M・D/S・V/T・A/Fの4軸を5段階評定で計測し、あなたの国試16タイプを内部判定。
+                </p>
+              </div>
+              <div class="rounded-xl border border-slate-700/70 bg-slate-900/70 p-4">
+                <div class="font-mono text-xs font-bold text-emerald-400">PHASE 02</div>
+                <div class="mt-1 text-sm font-bold text-white">ブラインド的中検証（10問）</div>
+                <p class="mt-1.5 text-xs leading-relaxed text-slate-400">
+                  結果発表前にSignal（本命5枚）とNoise（ダミー5枚）をランダム提示し、5段階確信度評定を実施。
+                </p>
+              </div>
+              <div class="rounded-xl border border-slate-700/70 bg-slate-900/70 p-4">
+                <div class="font-mono text-xs font-bold text-amber-400">RESULT</div>
+                <div class="mt-1 text-sm font-bold text-white">処方箋＋ROC曲線解析</div>
+                <p class="mt-1.5 text-xs leading-relaxed text-slate-400">
+                  16タイプ診断結果に加え、リアルタイムROC曲線・AUC・カットオフ診断でバーナム効果を検証。
+                </p>
+              </div>
+            </div>
+
+            <!-- アクションボタン -->
+            <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+              <button id="startProtocolBtn" type="button" class="inline-flex items-center justify-center gap-2 rounded-xl bg-sky-500 px-6 py-3.5 text-sm font-bold text-slate-950 shadow-lg shadow-sky-500/25 transition hover:bg-sky-400 active:scale-[0.98]">
+                診断プロトコルを開始する
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                </svg>
+              </button>
+              <button id="openEncyclopediaBtn" type="button" class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800/80 px-6 py-3.5 text-sm font-bold text-slate-200 transition hover:border-sky-500/50 hover:text-white">
+                全16タイプ図鑑を見る
+              </button>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-slate-800/80 bg-[#111827]/70 px-5 py-4 text-xs leading-relaxed text-slate-400">
+            <span class="font-mono font-bold text-sky-400">NOTE:</span>
+            所要時間は約2〜3分です。Phase 1では「理想の受験生像」ではなく、普段の過去問演習におけるリアルな手癖で回答するほど、Phase 2のROC解析で高いAUCが観測されます。
+          </div>
+        </section>
+      `;
+
+      document.getElementById('startProtocolBtn').addEventListener('click', () => {
+        state.p1Index = 0;
+        state.p1Answers = {};
+        state.screen = 'phase1';
+        render();
+      });
+      document.getElementById('openEncyclopediaBtn').addEventListener('click', openEncyclopediaModal);
+    }
+
+    // --- 画面2: Phase 1 学習特性診断（12問） ---
+    function renderPhase1(container) {
+      const q = PHASE1_QUESTIONS[state.p1Index];
+      const total = PHASE1_QUESTIONS.length;
+      const pct = Math.round(((state.p1Index) / total) * 100);
+      const currentVal = state.p1Answers[q.id];
+
+      const options = [
+        { val: 1, label: '全く当てはまらない', color: 'hover:border-rose-400/70 hover:bg-rose-500/10' },
+        { val: 2, label: 'あまり当てはまらない', color: 'hover:border-amber-400/70 hover:bg-amber-500/10' },
+        { val: 3, label: 'どちらともいえない', color: 'hover:border-slate-400/70 hover:bg-slate-700/40' },
+        { val: 4, label: 'やや当てはまる', color: 'hover:border-sky-400/70 hover:bg-sky-500/10' },
+        { val: 5, label: '強く当てはまる', color: 'hover:border-emerald-400/70 hover:bg-emerald-500/10' }
+      ];
+
+      container.innerHTML = `
+        <section class="fade-in mx-auto max-w-2xl space-y-5">
+          <!-- プログレス -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-mono font-bold text-sky-400">PHASE 01 // 学習特性診断</span>
+              <span class="font-mono text-slate-400">Q${state.p1Index + 1} / ${total}</span>
+            </div>
+            <div class="h-2 w-full overflow-hidden rounded-full bg-slate-800">
+              <div class="h-full rounded-full bg-gradient-to-r from-sky-500 to-emerald-400 transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+          </div>
+
+          <!-- 設問カード -->
+          <div class="rounded-2xl border border-slate-800 bg-[#111827] p-6 shadow-xl sm:p-8">
+            <div class="mb-3 font-mono text-xs text-slate-500">QUESTION ${String(state.p1Index + 1).padStart(2, '0')}</div>
+            <h2 class="min-h-[4.5rem] text-base font-bold leading-relaxed text-white sm:text-lg">
+              ${q.text}
+            </h2>
+
+            <!-- 5段階ボタン -->
+            <div class="mt-6 space-y-2.5">
+              ${options.map(opt => {
+                const selected = currentVal === opt.val;
+                return `
+                  <button type="button" data-val="${opt.val}" class="rating-btn flex w-full items-center justify-between rounded-xl border px-4 py-3.5 text-left ${selected ? 'border-sky-400 bg-sky-500/20 text-white' : `border-slate-700/80 bg-slate-900/60 text-slate-200 ${opt.color}`}">
+                    <div class="flex items-center gap-3">
+                      <span class="flex h-7 w-7 items-center justify-center rounded-lg font-mono text-xs font-bold ${selected ? 'bg-sky-400 text-slate-950' : 'bg-slate-800 text-slate-300'}">${opt.val}</span>
+                      <span class="text-sm font-medium">${opt.label}</span>
+                    </div>
+                    ${selected ? '<span class="font-mono text-xs text-sky-300">SELECTED</span>' : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- ナビゲーション -->
+            <div class="mt-6 flex items-center justify-between border-t border-slate-800 pt-4">
+              <button id="p1BackBtn" type="button" class="rounded-lg px-3 py-2 text-xs font-medium text-slate-400 transition hover:bg-slate-800 hover:text-white ${state.p1Index === 0 ? 'invisible' : ''}">
+                ← 前の質問へ戻る
+              </button>
+              <span class="font-mono text-[11px] text-slate-500">選択すると自動で次へ進みます</span>
+            </div>
+          </div>
+        </section>
+      `;
+
+      container.querySelectorAll('.rating-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = Number(btn.dataset.val);
+          state.p1Answers[q.id] = val;
+          if (state.p1Index < total - 1) {
+            state.p1Index++;
+            render();
+          } else {
+            computePhase1Result();
+            state.screen = 'phase2_intro';
+            render();
+          }
+        });
+      });
+
+      const backBtn = document.getElementById('p1BackBtn');
+      if (backBtn) {
+        backBtn.addEventListener('click', () => {
+          if (state.p1Index > 0) {
+            state.p1Index--;
+            render();
+          }
+        });
+      }
+    }
+
+    // --- 画面3A: Phase 2 導入（ブラインド検証ブリーフィング） ---
+    function renderPhase2Intro(container) {
+      container.innerHTML = `
+        <section class="fade-in mx-auto max-w-2xl">
+          <div class="rounded-2xl border border-emerald-500/30 bg-[#111827] p-6 shadow-2xl sm:p-8">
+            <div class="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-xs font-bold text-emerald-400">
+              PHASE 01 COMPLETE // TYPE LOCKED
+            </div>
+            <h2 class="text-xl font-black text-white sm:text-2xl">
+              Phase 2：ブラインド的中検証（ROC読影実験）
+            </h2>
+            <p class="mt-4 text-sm leading-relaxed text-slate-300">
+              あなたの16タイプはすでに内部で判定されました。しかし、世の中の性格診断には<strong class="text-amber-300">「誰にでも当てはまる記述に頷いてしまう（バーナム効果）」</strong>という罠があります。
+            </p>
+            <p class="mt-3 text-sm leading-relaxed text-slate-300">
+              結果を表示する前に、これから<strong class="text-white">10枚の“国試あるある甘さカード”</strong>をランダムに表示します。そのうち5枚はあなたの判定タイプ固有の弱点（<span class="font-mono text-sky-400">Signal</span>）、残り5枚は対極タイプのダミー（<span class="font-mono text-rose-400">Noise</span>）です。
+            </p>
+
+            <div class="mt-5 rounded-xl border border-slate-700/80 bg-slate-900/70 p-4 text-xs text-slate-300">
+              <div class="font-mono font-bold text-sky-400">EXPERIMENT PROTOCOL</div>
+              <ul class="mt-2 list-disc space-y-1 pl-4 text-slate-400">
+                <li>各カードが「自分のことだ」と感じる確信度を 1〜5 で評定してください。</li>
+                <li>終了と同時に、あなたの評定データからリアルタイムで <strong class="text-slate-200">ROC曲線とAUC</strong> を算出します。</li>
+              </ul>
+            </div>
+
+            <button id="startPhase2Btn" type="button" class="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-6 py-3.5 text-sm font-bold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 active:scale-[0.98]">
+              ブラインド読影実験を開始する（全10枚）
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+              </svg>
+            </button>
+          </div>
+        </section>
+      `;
+
+      document.getElementById('startPhase2Btn').addEventListener('click', () => {
+        state.screen = 'phase2';
+        render();
+      });
+    }
+
+    // --- 画面3B: Phase 2 ブラインド検証（10枚） ---
+    function renderPhase2(container) {
+      const card = state.p2Cards[state.p2Index];
+      const total = state.p2Cards.length;
+      const pct = Math.round((state.p2Index / total) * 100);
+      const currentVal = state.p2Ratings[state.p2Index];
+
+      const options = [
+        { val: 1, label: '絶対に違う', sub: '確実な陰性', color: 'hover:border-rose-400/70 hover:bg-rose-500/10' },
+        { val: 2, label: 'おそらく違う', sub: '陰性寄り', color: 'hover:border-amber-400/70 hover:bg-amber-500/10' },
+        { val: 3, label: 'どちらとも言えない', sub: '境界', color: 'hover:border-slate-400/70 hover:bg-slate-700/40' },
+        { val: 4, label: 'おそらく図星', sub: '陽性寄り', color: 'hover:border-sky-400/70 hover:bg-sky-500/10' },
+        { val: 5, label: '完全に図星', sub: '確実な陽性', color: 'hover:border-emerald-400/70 hover:bg-emerald-500/10' }
+      ];
+
+      container.innerHTML = `
+        <section class="fade-in mx-auto max-w-2xl space-y-5">
+          <!-- プログレス -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-mono font-bold text-emerald-400">PHASE 02 // BLIND ROC EXPERIMENT</span>
+              <span class="font-mono text-slate-400">CASE ${state.p2Index + 1} / ${total}</span>
+            </div>
+            <div class="h-2 w-full overflow-hidden rounded-full bg-slate-800">
+              <div class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-sky-400 transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+          </div>
+
+          <!-- 読影カード -->
+          <div class="rounded-2xl border border-slate-800 bg-[#111827] p-6 shadow-xl sm:p-8">
+            <div class="mb-3 flex items-center justify-between">
+              <span class="rounded border border-slate-700 bg-slate-800/80 px-2 py-0.5 font-mono text-[11px] text-slate-400">BLIND CASE #${String(state.p2Index + 1).padStart(2, '0')}</span>
+              <span class="font-mono text-[11px] text-slate-500">SIGNAL / NOISE MASKED</span>
+            </div>
+
+            <div class="rounded-xl border border-slate-700/70 bg-slate-900/80 p-5">
+              <p class="text-base font-bold leading-relaxed text-white sm:text-lg">
+                「${card.text}」
+              </p>
+            </div>
+
+            <div class="mt-4 text-xs font-medium text-slate-400">
+              これは自分の勉強のクセに当てはまると思いますか？（確信度評定）
+            </div>
+
+            <!-- 5段階確信度評定ボタン -->
+            <div class="mt-3 space-y-2">
+              ${options.map(opt => {
+                const selected = currentVal === opt.val;
+                return `
+                  <button type="button" data-val="${opt.val}" class="rating-btn flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left ${selected ? 'border-emerald-400 bg-emerald-500/20 text-white' : `border-slate-700/80 bg-slate-900/60 text-slate-200 ${opt.color}`}">
+                    <div class="flex items-center gap-3">
+                      <span class="flex h-7 w-7 items-center justify-center rounded-lg font-mono text-xs font-bold ${selected ? 'bg-emerald-400 text-slate-950' : 'bg-slate-800 text-slate-300'}">${opt.val}</span>
+                      <span class="text-sm font-medium">${opt.label}</span>
+                    </div>
+                    <span class="font-mono text-[11px] text-slate-500">${opt.sub}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="mt-5 flex items-center justify-between border-t border-slate-800 pt-4">
+              <button id="p2BackBtn" type="button" class="rounded-lg px-3 py-2 text-xs font-medium text-slate-400 transition hover:bg-slate-800 hover:text-white ${state.p2Index === 0 ? 'invisible' : ''}">
+                ← 前のカードへ戻る
+              </button>
+              <span class="font-mono text-[11px] text-slate-500">5段階確信度評定法</span>
+            </div>
+          </div>
+        </section>
+      `;
+
+      container.querySelectorAll('.rating-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.p2Ratings[state.p2Index] = Number(btn.dataset.val);
+          if (state.p2Index < total - 1) {
+            state.p2Index++;
+            render();
+          } else {
+            computeROC();
+            state.screen = 'result';
+            render();
+          }
+        });
+      });
+
+      const backBtn = document.getElementById('p2BackBtn');
+      if (backBtn) {
+        backBtn.addEventListener('click', () => {
+          if (state.p2Index > 0) {
+            state.p2Index--;
+            render();
+          }
+        });
+      }
+    }
+
+    // --- 画面4: 最終結果＆リアルタイムROC解析ダッシュボード ---
+    function renderResult(container) {
+      const t = TYPES_DB[state.typeCode];
+      const cluster = CLUSTERS[t.cluster];
+      const roc = state.rocResult;
+      const bestT = TYPES_DB[t.bestPartner];
+      const dangerT = TYPES_DB[t.dangerPartner];
+
+      const axesList = ['PM', 'DS', 'VT', 'AF'].map(k => state.axisScores[k]);
+
+      container.innerHTML = `
+        <section class="fade-in space-y-6">
+          <!-- 1. 16タイプ判定ヒーローカード -->
+          <div class="overflow-hidden rounded-2xl border border-slate-700/80 bg-gradient-to-br from-[#111827] via-[#162033] to-[#0F172A] p-6 shadow-2xl sm:p-8">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <span class="rounded-full border px-3 py-1 font-mono text-xs font-bold ${cluster.badge}">
+                ${cluster.name}（${cluster.sub}）
+              </span>
+              <span class="font-mono text-xs text-slate-400">DIAGNOSIS RESULT</span>
+            </div>
+
+            <div class="mt-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <div class="font-mono text-4xl font-black tracking-widest text-sky-400 sm:text-5xl">${t.code}</div>
+                <h2 class="mt-1 text-2xl font-black text-white sm:text-3xl">${t.name}</h2>
+                <p class="mt-2 text-sm font-medium text-sky-200/90">「${t.catchcopy}」</p>
+              </div>
+              <div class="rounded-xl border border-slate-700/80 bg-slate-900/80 px-4 py-3 text-right">
+                <div class="font-mono text-[11px] text-slate-400">VERIFIED AUC</div>
+                <div class="font-mono text-2xl font-bold text-emerald-400">${roc.auc.toFixed(3)}</div>
+              </div>
+            </div>
+
+            <!-- 5項目詳細 -->
+            <div class="mt-7 grid gap-4 md:grid-cols-2">
+              <div class="rounded-xl border border-sky-500/20 bg-slate-900/70 p-4">
+                <div class="font-mono text-xs font-bold text-sky-400">01 // 強み（思考OSの武器）</div>
+                <p class="mt-2 text-sm leading-relaxed text-slate-300">${t.strength}</p>
+              </div>
+              <div class="rounded-xl border border-amber-500/25 bg-slate-900/70 p-4">
+                <div class="font-mono text-xs font-bold text-amber-400">02 // ここが甘い（図星解説）</div>
+                <p class="mt-2 text-sm leading-relaxed text-slate-300">${t.weakness}</p>
+              </div>
+              <div class="rounded-xl border border-rose-500/25 bg-rose-950/20 p-4 md:col-span-2">
+                <div class="font-mono text-xs font-bold text-rose-400">03 // 2月の本番で起きる悲劇シナリオ</div>
+                <p class="mt-2 text-sm leading-relaxed text-slate-200">${t.tragedy}</p>
+              </div>
+              <div class="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-4 md:col-span-2">
+                <div class="font-mono text-xs font-bold text-emerald-400">04 // 明日から変えるべき「たった1つのルール」</div>
+                <p class="mt-2 text-sm font-bold leading-relaxed text-emerald-200">${t.rule}</p>
+              </div>
+            </div>
+
+            <!-- 相性 -->
+            <div class="mt-4 grid gap-4 sm:grid-cols-2">
+              <div class="rounded-xl border border-slate-700/70 bg-slate-900/60 p-4">
+                <div class="flex items-center justify-between">
+                  <span class="font-mono text-xs font-bold text-emerald-400">最強の相棒タイプ</span>
+                  <span class="rounded bg-emerald-500/15 px-2 py-0.5 font-mono text-xs font-bold text-emerald-300">${bestT.code}</span>
+                </div>
+                <div class="mt-1 text-sm font-bold text-white">${bestT.name}</div>
+                <p class="mt-1 text-xs leading-relaxed text-slate-400">${t.bestPartnerReason}</p>
+              </div>
+              <div class="rounded-xl border border-slate-700/70 bg-slate-900/60 p-4">
+                <div class="flex items-center justify-between">
+                  <span class="font-mono text-xs font-bold text-rose-400">共倒れ注意タイプ</span>
+                  <span class="rounded bg-rose-500/15 px-2 py-0.5 font-mono text-xs font-bold text-rose-300">${dangerT.code}</span>
+                </div>
+                <div class="mt-1 text-sm font-bold text-white">${dangerT.name}</div>
+                <p class="mt-1 text-xs leading-relaxed text-slate-400">${t.dangerPartnerReason}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. 4軸プロファイル -->
+          <div class="rounded-2xl border border-slate-800 bg-[#111827] p-6 shadow-xl">
+            <div class="mb-4 flex items-center justify-between">
+              <h3 class="text-base font-bold text-white">4軸認知プロファイル</h3>
+              <span class="font-mono text-xs text-slate-400">AXIS BALANCE</span>
+            </div>
+            <div class="space-y-4">
+              ${axesList.map(ax => `
+                <div>
+                  <div class="mb-1.5 flex items-center justify-between text-xs">
+                    <span class="${ax.letter === ax.left ? 'font-bold text-sky-400' : 'text-slate-400'}">${ax.leftLabel} ${ax.leftPct}%</span>
+                    <span class="${ax.letter === ax.right ? 'font-bold text-emerald-400' : 'text-slate-400'}">${ax.rightPct}% ${ax.rightLabel}</span>
+                  </div>
+                  <div class="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-800">
+                    <div class="bg-sky-500 transition-all duration-500" style="width: ${ax.leftPct}%"></div>
+                    <div class="bg-emerald-500/80 transition-all duration-500" style="width: ${ax.rightPct}%"></div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- 3. ROC解析ダッシュボード -->
+          <div class="rounded-2xl border border-sky-500/30 bg-[#111827] p-6 shadow-2xl">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+              <div>
+                <span class="font-mono text-xs font-bold text-sky-400">PHASE 02 // REAL-TIME ROC ANALYSIS</span>
+                <h3 class="text-lg font-black text-white">ブラインド検証・ROC解析レポート</h3>
+              </div>
+              <span class="rounded-lg border px-3 py-1 text-xs font-bold ${roc.gradeColor}">
+                ${roc.grade}
+              </span>
+            </div>
+
+            <div class="mt-6 grid gap-6 lg:grid-cols-2">
+              <!-- 左：ROC曲線 -->
+              <div class="flex flex-col items-center justify-center rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+                <div class="mb-2 w-full text-left font-mono text-xs font-bold text-slate-300">EMPIRICAL ROC CURVE</div>
+                ${buildRocSvg(roc)}
+              </div>
+
+              <!-- 右：AUC解説・分布・カットオフ診断 -->
+              <div class="space-y-4">
+                <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+                  <div class="font-mono text-xs font-bold text-slate-400">AUC判定コメント</div>
+                  <p class="mt-1.5 text-sm leading-relaxed text-slate-200">${roc.gradeComment}</p>
+                </div>
+
+                <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+                  <div class="mb-2 font-mono text-xs font-bold text-slate-400">SIGNAL vs NOISE 確信度分布</div>
+                  ${buildDistSvg(roc)}
+                </div>
+
+                <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+                  <div class="flex items-center justify-between">
+                    <span class="font-mono text-xs font-bold text-slate-400">カットオフ（判定基準）診断</span>
+                    <span class="font-mono text-xs text-slate-400">平均評定 ${roc.overallMean.toFixed(2)}</span>
+                  </div>
+                  <div class="mt-1 text-sm font-bold ${roc.cutoffColor}">${roc.cutoffType}</div>
+                  <p class="mt-1 text-xs leading-relaxed text-slate-300">${roc.cutoffDesc}</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- 開閉式アコーディオン：カットオフ表＆ブラインド答え合わせ -->
+            <div class="mt-6 space-y-3">
+              <details class="group rounded-xl border border-slate-800 bg-slate-900/50">
+                <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-bold text-slate-200 transition hover:text-sky-300">
+                  <span>カットオフ閾値別テーブル（TP / FP / TPF / FPF）を見る</span>
+                  <span class="font-mono text-xs text-slate-500 transition group-open:rotate-180">▼</span>
+                </summary>
+                <div class="overflow-x-auto border-t border-slate-800 p-4">
+                  <table class="w-full text-left font-mono text-xs">
+                    <thead>
+                      <tr class="border-b border-slate-700 text-slate-400">
+                        <th class="py-2 pr-3">カットオフ</th>
+                        <th class="py-2 px-2">TP (/5)</th>
+                        <th class="py-2 px-2">FP (/5)</th>
+                        <th class="py-2 px-2 text-sky-400">TPF (感度)</th>
+                        <th class="py-2 pl-2 text-rose-400">FPF (偽陽性率)</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/80 text-slate-300">
+                      ${roc.points.map(p => `
+                        <tr>
+                          <td class="py-2 pr-3">${p.label}</td>
+                          <td class="py-2 px-2">${p.tp}</td>
+                          <td class="py-2 px-2">${p.fp}</td>
+                          <td class="py-2 px-2 text-sky-300">${p.tpf.toFixed(2)}</td>
+                          <td class="py-2 pl-2 text-rose-300">${p.fpf.toFixed(2)}</td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+
+              <details class="group rounded-xl border border-slate-800 bg-slate-900/50">
+                <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-bold text-slate-200 transition hover:text-sky-300">
+                  <span>ブラインド検証10枚の答え合わせ（Signal / Noise 一覧）を見る</span>
+                  <span class="font-mono text-xs text-slate-500 transition group-open:rotate-180">▼</span>
+                </summary>
+                <div class="space-y-2.5 border-t border-slate-800 p-4">
+                  ${state.p2Cards.map((c, idx) => {
+                    const r = state.p2Ratings[idx];
+                    return `
+                      <div class="flex flex-col gap-2 rounded-lg border border-slate-800 bg-slate-950/60 p-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div class="space-y-1">
+                          <div class="flex flex-wrap items-center gap-2">
+                            <span class="rounded px-2 py-0.5 font-mono text-[10px] font-bold ${c.isSignal ? 'bg-sky-500/20 text-sky-300' : 'bg-rose-500/20 text-rose-300'}">
+                              ${c.isSignal ? 'SIGNAL（本命）' : 'NOISE（ダミー）'}
+                            </span>
+                            <span class="font-mono text-[11px] text-slate-400">${c.source}</span>
+                          </div>
+                          <p class="text-xs leading-relaxed text-slate-300">${c.text}</p>
+                        </div>
+                        <div class="shrink-0 font-mono text-xs font-bold text-slate-200 sm:text-right">
+                          評定: <span class="text-base text-sky-400">${r}</span>/5
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </details>
+            </div>
+          </div>
+
+          <!-- 4. アクションボタン -->
+          <div class="flex flex-col gap-3 sm:flex-row">
+            <button id="copyResultBtn" type="button" class="flex-1 rounded-xl bg-sky-500 px-5 py-3.5 text-sm font-bold text-slate-950 shadow-lg shadow-sky-500/20 transition hover:bg-sky-400 active:scale-[0.98]">
+              診断結果をコピー（LINE / SNS共有用）
+            </button>
+            <button id="resultEncyclopediaBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-5 py-3.5 text-sm font-bold text-slate-200 transition hover:border-sky-500/50 hover:text-white">
+              全16タイプ図鑑
+            </button>
+            <button id="restartBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-900 px-5 py-3.5 text-sm font-bold text-slate-400 transition hover:border-slate-500 hover:text-white">
+              もう一度診断する
+            </button>
+          </div>
+        </section>
+      `;
+
+      // ROCドットのホバー＆クリックイベント
+      const tooltip = document.getElementById('rocTooltip');
+      container.querySelectorAll('.roc-dot').forEach(dot => {
+        const showInfo = () => {
+          tooltip.innerHTML = `<span class="text-sky-400 font-bold">${dot.dataset.label}</span> ｜ TP=${dot.dataset.tp}/5 (TPF=${dot.dataset.tpf}) ｜ FP=${dot.dataset.fp}/5 (FPF=${dot.dataset.fpf})`;
+        };
+        dot.addEventListener('mouseenter', showInfo);
+        dot.addEventListener('click', showInfo);
+      });
+
+      // シェア用コピー
+      document.getElementById('copyResultBtn').addEventListener('click', () => {
+        const shareText = [
+          `【国試16タイプ × ROC検証診断】`,
+          `タイプ：${t.code}（${t.name}）`,
+          `4軸：P${state.axisScores.PM.leftPct}% / D${state.axisScores.DS.leftPct}% / V${state.axisScores.VT.leftPct}% / A${state.axisScores.AF.leftPct}%`,
+          `ブラインドROC検証：AUC = ${roc.auc.toFixed(3)}（${roc.grade}）`,
+          `2月の地雷：${t.catchcopy}`
+        ].join('\n');
+        copyToClipboard(shareText);
+      });
+
+      document.getElementById('resultEncyclopediaBtn').addEventListener('click', openEncyclopediaModal);
+      document.getElementById('restartBtn').addEventListener('click', () => {
+        state.screen = 'start';
+        render();
+      });
+    }
+
+    /* =========================================================================
+       6. クリップボードコピー（iFrame対応）＆トースト通知
+       ========================================================================= */
+    function copyToClipboard(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('診断結果をクリップボードにコピーしました');
+      } catch (err) {
+        showToast('コピーに失敗しました');
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-4');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-4');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    /* =========================================================================
+       7. 全16タイプ図鑑モーダル
+       ========================================================================= */
+    function openEncyclopediaModal() {
+      const modal = document.getElementById('encyclopediaModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      renderEncyclopedia();
+    }
+
+    function closeEncyclopediaModal() {
+      const modal = document.getElementById('encyclopediaModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderEncyclopedia() {
+      const tabsEl = document.getElementById('clusterTabs');
+      const contentEl = document.getElementById('encyclopediaContent');
+
+      tabsEl.innerHTML = Object.keys(CLUSTERS).map(key => {
+        const c = CLUSTERS[key];
+        const active = state.activeClusterTab === key;
+        return `
+          <button type="button" data-cluster="${key}" class="cluster-tab-btn rounded-lg border px-3 py-1.5 text-xs font-bold transition ${active ? c.badge : 'border-slate-700 bg-slate-800/70 text-slate-400 hover:text-white'}">
+            ${c.name}
+          </button>
+        `;
+      }).join('');
+
+      tabsEl.querySelectorAll('.cluster-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeClusterTab = btn.dataset.cluster;
+          renderEncyclopedia();
+        });
+      });
+
+      const list = Object.values(TYPES_DB).filter(t => t.cluster === state.activeClusterTab);
+      contentEl.innerHTML = list.map(t => `
+        <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="rounded bg-sky-500/15 px-2 py-0.5 font-mono text-sm font-black text-sky-400">${t.code}</span>
+              <h3 class="text-base font-bold text-white">${t.name}</h3>
+            </div>
+            <span class="text-xs text-slate-400">${t.catchcopy}</span>
+          </div>
+          <p class="mt-2.5 text-xs leading-relaxed text-slate-300"><strong class="text-amber-400">甘さ：</strong>${t.weakness}</p>
+          <p class="mt-1.5 text-xs leading-relaxed text-emerald-300/90"><strong class="text-emerald-400">処方箋：</strong>${t.rule}</p>
+        </div>
+      `).join('');
+    }
+
+    /* =========================================================================
+       8. 初期化イベント
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('headerEncyclopediaBtn').addEventListener('click', openEncyclopediaModal);
+      document.getElementById('closeModalBtn').addEventListener('click', closeEncyclopediaModal);
+      document.getElementById('encyclopediaModal').addEventListener('click', e => {
+        if (e.target.id === 'encyclopediaModal') closeEncyclopediaModal();
+      });
+      render();
+    });
+  </script>
+</body>
+</html>
